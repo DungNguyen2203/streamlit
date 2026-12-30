@@ -566,3 +566,22 @@ def test_base_cache_classify_miss_defaults_to_new() -> None:
 
     cache = _MinimalCache()
     assert cache.classify_miss("any-key") == CacheMissClassification("new")
+
+
+def test_value_key_keeps_argument_boundaries() -> None:
+    """Distinct arguments never share a value key, even when their encodings
+    concatenate to the same bytes (#16559)."""
+
+    def load(doc: str, org: str = "") -> str:
+        return f"{doc}|{org}"
+
+    key_two_args = cache_utils._make_value_key(
+        CacheType.DATA, load, ("doc1", "acme"), {}, None
+    )
+    key_one_arg = cache_utils._make_value_key(
+        CacheType.DATA, load, ("doc1str:orgstr:acme",), {}, None
+    )
+    assert key_two_args != key_one_arg
+    assert key_two_args == cache_utils._make_value_key(
+        CacheType.DATA, load, ("doc1", "acme"), {}, None
+    )

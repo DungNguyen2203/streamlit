@@ -412,6 +412,10 @@ class _CacheFuncHasher:
     def update(self, hasher: Any, obj: Any) -> None:
         """Update the provided hasher with the hash of an object."""
         b = self.to_bytes(obj)
+        # Prefix each value with its length, so that the boundaries between
+        # consecutive values are part of the hash. Without it, ("a", "bc") and
+        # ("ab", "c") would feed the same bytes to the hasher.
+        hasher.update(len(b).to_bytes(8, "big"))
         hasher.update(b)
 
     def _to_bytes(self, obj: Any) -> bytes:

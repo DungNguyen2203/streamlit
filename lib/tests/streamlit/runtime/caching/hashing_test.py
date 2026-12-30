@@ -266,6 +266,11 @@ class HashTest(unittest.TestCase):
         b.append(b)
         assert get_hash(a) == get_hash(b)
 
+    def test_list_item_boundaries(self):
+        """Items whose encodings concatenate to the same bytes hash differently (#16559)."""
+        assert get_hash(["a", "b"]) != get_hash(["astr:b"])
+        assert get_hash(["ab", "c"]) != get_hash(["a", "bc"])
+
     @parameterized.expand(
         [("cache_data", cache_data), ("cache_resource", cache_resource)]
     )
