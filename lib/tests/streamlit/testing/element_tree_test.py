@@ -3754,6 +3754,27 @@ def test_selectbox_select_index_none_clears_pending_value():
     assert at.selectbox[0].value is None
 
 
+def test_selectbox_select_index_with_format_func():
+    """Selectbox.select_index works when format_func changes the labels (#18612)."""
+
+    def script():
+        import streamlit as st
+
+        st.selectbox("year", [2021, 2022], format_func=lambda y: f"FY{y}")
+        st.selectbox("letter", ["a", "b"], format_func=str.upper)
+
+    at = AppTest.from_function(script).run()
+    at.selectbox[0].select_index(1).run()
+    assert at.selectbox[0].value == 2022
+    assert at.selectbox[0].index == 1
+
+    at.selectbox[1].select_index(-1).run()
+    assert at.selectbox[1].value == "b"
+
+    with pytest.raises(IndexError):
+        at.selectbox[0].select_index(2)
+
+
 def test_time_input_increment_decrement_noop_when_none():
     """TimeInput increment/decrement are no-ops when the value is None."""
 

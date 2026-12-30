@@ -2892,16 +2892,20 @@ class Selectbox(Widget, Generic[T]):
     options: list[str]
     help: str
     form_id: str
+    _selected_index: int | None = field(default=None, repr=False)
 
     def __init__(self, proto: SelectboxProto, root: ElementTree) -> None:
         super().__init__(proto, root)
         self._value = InitialValue()
+        self._selected_index = None
         self.type = "selectbox"
         self.options = list(proto.options)
 
     @property
     def index(self) -> int | None:
         """The index of the current selection. (int)"""  # noqa: D400
+        if self._selected_index is not None:
+            return self._selected_index
         if self.value is None:
             return None
 
@@ -2927,6 +2931,7 @@ class Selectbox(Widget, Generic[T]):
 
     def set_value(self, v: T | None) -> Selectbox[T]:
         """Set the selection by value."""
+        self._selected_index = None
         return super().set_value(v)
 
     def select(self, v: T | None) -> Selectbox[T]:
@@ -2937,7 +2942,12 @@ class Selectbox(Widget, Generic[T]):
         """Set the selection by index."""
         if index is None:
             return self.set_value(None)
-        return self.set_value(cast("T", self.options[index]))
+        # Options hold the formatted labels, so keep the index instead of
+        # passing a label to set_value, where format_func would format it again.
+        index = range(len(self.options))[index]
+        self.set_value(cast("T", self.options[index]))
+        self._selected_index = index
+        return self
 
     @property
     def _widget_state(self) -> WidgetState:
